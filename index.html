@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SmartStudy | AI-Driven Progress & Planning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f7fa; color: #374151; }
+        .nav-active { border-bottom: 2px solid white; font-weight: bold; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .clickable-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); cursor: pointer; }
+        .hidden { display: none; }
+        .bg-smart { background-color: #3b5998; }
+        .gemini-gradient { background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%); }
+        .gemini-text { background: linear-gradient(90deg, #1a73e8, #7b1fa2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        #gemini-chat { transition: all 0.3s ease-in-out; transform: translateY(20px); opacity: 0; pointer-events: none; }
+        #gemini-chat.active { transform: translateY(0); opacity: 1; pointer-events: all; }
+        .message-ai { background: #f0f7ff; border-radius: 15px 15px 15px 0; border: 1px solid #e0efff; }
+        .message-user { background: #3b5998; color: white; border-radius: 15px 15px 0 15px; align-self: flex-end; }
+        .ai-pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+        .modal-backdrop { background: rgba(0,0,0,0.45); position: fixed; inset: 0; display:flex; align-items:center; justify-content:center; z-index:60; }
+        .shimmer { background: linear-gradient(90deg, #f0f0f0 25%, #f8f8f8 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    </style>
+</head>
+<body>
+    <header class="bg-smart text-white py-4 px-6 sticky top-0 z-50 flex justify-between items-center shadow-lg">
+        <div class="flex items-center gap-2">
+            <img src="https://tse2.mm.bing.net/th/id/OIP.SyW91puiz8oO8sU0kOb7zwHaFk?pid=Api&P=0&h=180" alt="Logo" class="h-10 w-11 rounded">
+            <h1 class="text-xl font-bold tracking-tight">SmartStudy</h1>
+        </div>
+        <nav class="flex items-center gap-4 text-sm">
+            <button onclick="showSection('home')" id="nav-home" class="nav-active">Home</button>
+            <button onclick="showSection('planner')" id="nav-planner">Planner</button>
+            <button onclick="showSection('timetable')" id="nav-timetable">Timetable</button>
+            <button onclick="showSection('progress')" id="nav-progress">Progress</button>
+            <div id="auth-area" class="ml-4 flex items-center gap-2"></div>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-6 md:p-10">
+        <!-- Home Section -->
+        <section id="section-home" class="text-center">
+            <div class="flex flex-col items-center">
+                <div class="mb-4 inline-flex items-center gap-2 py-1 px-3 rounded-full bg-blue-50 border border-blue-100">
+                    <span class="w-2 h-2 rounded-full bg-blue-500 ai-pulse"></span>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#1a73e8]">Enhanced with Gemini AI</span>
+                </div>
+                <h2 class="text-4xl font-black text-smart mt-2 mb-2">Optimize Your Education.</h2>
+                <p class="text-gray-500 max-w-lg mx-auto">SmartStudy uses Gemini to analyze your difficulty levels and exam dates to build the most efficient study path.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-12 mb-12">
+                <div onclick="showSection('planner')" class="card clickable-card p-6 flex flex-col items-center">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3426/3426653.png" class="w-16 mb-4" alt="">
+                    <p class="font-semibold text-sm">Input Subjects</p>
+                </div>
+                <div onclick="showSection('planner')" class="card clickable-card p-6 flex flex-col items-center border-2 border-blue-100 shadow-xl">
+                    <div class="absolute -top-3 bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded font-bold">AI SMART</div>
+                    <img src="https://cdn-icons-png.flaticon.com/512/2103/2103507.png" class="w-16 mb-4" alt="">
+                    <p class="font-semibold text-sm">Gemini Planner</p>
+                </div>
+                <div onclick="showSection('progress')" class="card clickable-card p-6 flex flex-col items-center">
+                    <img src="https://cdn-icons-png.flaticon.com/512/2693/2693507.png" class="w-16 mb-4" alt="">
+                    <p class="font-semibold text-sm">AI Progress</p>
+                </div>
+                <div onclick="showSection('timetable')" class="card clickable-card p-6 flex flex-col items-center">
+                    <img src="https://cdn-icons-png.flaticon.com/512/2950/2950137.png" class="w-16 mb-4" alt="">
+                    <p class="font-semibold text-sm">Smart Timetable</p>
+                </div>
+            </div>
+            <button onclick="showSection('planner')" class="bg-smart text-white px-12 py-3 rounded-md text-lg font-bold hover:bg-blue-800 transition shadow-md">Get Started</button>
+        </section>
+
+        <!-- Planner Section -->
+        <section id="section-planner" class="hidden max-w-3xl mx-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-700">Creation Hub</h2>
+                <button id="gemini-opt-btn" onclick="geminiGenerate(event)" class="flex items-center gap-2 bg-white border border-blue-200 px-4 py-2 rounded-full shadow-sm hover:shadow-md transition">
+                    <span id="opt-text" class="text-sm font-bold gemini-text">✨ Optimize with Gemini AI</span>
+                </button>
+            </div>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="card p-6">
+                    <label class="block font-bold text-gray-600 mb-4 text-xs uppercase tracking-wide">Course Modules</label>
+                    <div id="subject-container" class="space-y-3 mb-4"></div>
+                    <div class="flex gap-2">
+                        <input type="text" id="subject-input" placeholder="e.g. Physics - 1.5 hrs" class="flex-1 border-b p-2 focus:outline-none focus:border-smart bg-gray-50 text-sm" />
+                        <button onclick="addSubject()" class="bg-smart text-white px-4 py-1 rounded text-xs font-bold">Add</button>
+                    </div>
+                </div>
+                <div class="card p-6">
+                    <label class="block font-bold text-gray-600 mb-4 text-xs uppercase tracking-wide">AI Preferences</label>
+                    <div class="space-y-4">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[10px] font-bold text-gray-400 uppercase">Start Time</span>
+                            <input type="time" id="start-time-input" onchange="onStartTimeChange(this.value)" class="w-full border rounded p-2 text-sm outline-none" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <div class="flex justify-between text-[10px] font-bold text-gray-400 uppercase">
+                                <span>Intensity</span>
+                                <span id="intensity-val" class="text-blue-600">Medium</span>
+                            </div>
+                            <input type="range" id="global-intensity" min="0" max="100" value="50" oninput="onIntensityChange(this.value)" class="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer" />
+                        </div>
+                        <div id="gemini-insight-box" class="p-3 bg-blue-50 rounded border border-blue-100 italic text-[11px] text-blue-700">
+                            "Add subjects to let Gemini analyze your study load."
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="showSection('timetable')" class="w-full mt-6 bg-smart text-white py-4 rounded font-bold shadow-lg">View Timetable</button>
+        </section>
+
+        <!-- Progress Section -->
+        <section id="section-progress" class="hidden">
+            <div class="bg-smart text-white p-8 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold">Progress Report</h2>
+                    <p class="text-sm opacity-80 mt-1" id="ai-overview-text">AI is calculating your current standing...</p>
+                </div>
+                <button onclick="downloadReport()" class="bg-white/10 hover:bg-white/20 border border-white/30 px-6 py-2 rounded-full text-sm font-bold flex items-center gap-2 transition">
+                    <i class="fas fa-download"></i> Download Report
+                </button>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6 mt-6">
+                <div class="card p-6 flex flex-col items-center">
+                    <h3 class="w-full font-bold mb-6 text-gray-500 text-xs uppercase">Overall Mastery</h3>
+                    <div class="w-40 h-40 relative">
+                        <canvas id="progressChart"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col">
+                            <span id="chart-percent" class="text-2xl font-black text-smart">0%</span>
+                            <span class="text-[9px] text-gray-400 font-bold uppercase">Complete</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="md:col-span-2 card p-6">
+                    <h3 class="font-bold mb-6 text-gray-500 text-xs uppercase">Subject Breakdown</h3>
+                    <div class="w-full h-48"><canvas id="perfChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Timetable Section -->
+        <section id="section-timetable" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-700 flex items-center gap-2">
+                    <i class="fas fa-clock text-smart"></i> Daily Schedule
+                </h2>
+                <div class="text-[10px] bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
+                    <i class="fas fa-check-circle mr-1"></i> AI Optimized
+                </div>
+            </div>
+            <div class="card overflow-hidden">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-400 text-left border-b font-medium">
+                            <th class="p-4 w-40 border-r">Time Window</th>
+                            <th class="p-4 border-r">Activity</th>
+                            <th class="p-4">Gemini Recommended Focus</th>
+                        </tr>
+                    </thead>
+                    <tbody id="timetable-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Auth Modals (Shared with previous version) -->
+    <div id="login-modal" class="hidden modal-backdrop">
+        <div class="w-full max-w-md bg-white rounded p-6 shadow-2xl">
+            <h3 class="text-lg font-bold mb-4">Login to SmartStudy</h3>
+            <input id="login-email" type="email" placeholder="Email" class="w-full border p-2 rounded mb-3 outline-none focus:ring-2 focus:ring-blue-200" />
+            <input id="login-password" type="password" placeholder="Password" class="w-full border p-2 rounded mb-4 outline-none focus:ring-2 focus:ring-blue-200" />
+            <button onclick="performLogin()" class="w-full bg-smart text-white py-2 rounded font-bold">Sign In</button>
+            <p class="mt-4 text-center text-xs text-gray-500">No account? <button onclick="openRegisterModal()" class="text-blue-600 font-bold">Register here</button></p>
+            <div id="login-error" class="text-xs text-red-500 mt-2 hidden"></div>
+        </div>
+    </div>
+
+    <div id="register-modal" class="hidden modal-backdrop">
+        <div class="w-full max-w-md bg-white rounded p-6 shadow-2xl">
+            <h3 class="text-lg font-bold mb-4">Create Account</h3>
+            <input id="reg-name" type="text" placeholder="Full Name" class="w-full border p-2 rounded mb-3 outline-none" />
+            <input id="reg-email" type="email" placeholder="Email Address" class="w-full border p-2 rounded mb-3 outline-none" />
+            <input id="reg-password" type="password" placeholder="Password" class="w-full border p-2 rounded mb-4 outline-none" />
+            <button onclick="performRegister()" class="w-full bg-smart text-white py-2 rounded font-bold">Sign Up</button>
+            <button onclick="openLoginModal()" class="w-full mt-2 text-xs text-gray-500 underline">Back to Login</button>
+            <div id="reg-error" class="text-xs text-red-500 mt-2 hidden"></div>
+        </div>
+    </div>
+
+    <!-- Gemini Floating Chat -->
+    <div class="fixed bottom-6 right-6 flex flex-col items-end z-[100]">
+        <div id="gemini-chat" class="w-80 h-[450px] mb-4 card border border-blue-100 flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 bg-smart text-white flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-green-400 ai-pulse"></span>
+                    <span class="font-bold text-sm">Gemini Live</span>
+                </div>
+                <button onclick="toggleChat()"><i class="fas fa-chevron-down"></i></button>
+            </div>
+            <div id="chat-messages" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3 text-xs bg-gray-50">
+                <div class="message-ai p-3">
+                    Hi! I'm **Gemini**. I've analyzed your current planner and noticed you have <span id="chat-sub-count">2</span> subjects. How can I help you optimize today?
+                </div>
+            </div>
+            <div class="p-3 border-t bg-white flex gap-2">
+                <input type="text" id="chat-input" placeholder="Type a message..." class="flex-1 text-xs border rounded-full px-3 py-2 outline-none focus:border-blue-400" />
+                <button onclick="sendMessage()" class="bg-smart text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md"><i class="fas fa-paper-plane text-[10px]"></i></button>
+            </div>
+        </div>
+        <button onclick="toggleChat()" class="w-16 h-16 rounded-full gemini-gradient shadow-lg flex items-center justify-center hover:scale-110 transition text-white border-4 border-white">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.85 9.15L22 12L14.85 14.85L12 22L9.15 14.85L2 12L9.15 9.15L12 2Z" /></svg>
+        </button>
+    </div>
+
+    <script>
+        let users = [];
+        let currentUserEmail = null;
+        let subjects = [];
+        let scheduleStartTime = "08:00";
+        let progressChartInstance = null;
+        let perfChartInstance = null;
+
+        // Core Functions
+        async function hashPassword(pw) {
+            const enc = new TextEncoder();
+            const buf = await crypto.subtle.digest('SHA-256', enc.encode(pw));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+        }
+
+        function loadUsers() {
+            const raw = localStorage.getItem('ss_users');
+            users = raw ? JSON.parse(raw) : [];
+        }
+
+        function saveUsers() {
+            localStorage.setItem('ss_users', JSON.stringify(users));
+            if (currentUserEmail) localStorage.setItem('ss_lastUser', currentUserEmail);
+        }
+
+        function getCurrentUser() {
+            return users.find(u => u.email === currentUserEmail) || null;
+        }
+
+        function persist() {
+            const user = getCurrentUser();
+            if (user) {
+                user.subjects = subjects;
+                user.startTime = scheduleStartTime;
+                saveUsers();
+            }
+        }
+
+        // UI Routing
+        function showSection(id) {
+            if (!currentUserEmail && id !== 'home') { openLoginModal(); return; }
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
+            document.getElementById(`section-${id}`).classList.remove('hidden');
+            const navBtn = document.getElementById(`nav-${id}`);
+            if (navBtn) navBtn.classList.add('nav-active');
+            
+            if (id === 'progress') initCharts();
+            if (id === 'timetable') renderTimetable();
+            if (id === 'planner') updateGeminiInsight();
+        }
+
+        // Subject Management
+        function addSubject() {
+            const input = document.getElementById('subject-input');
+            if (!input.value) return;
+            const parts = input.value.split('-');
+            const name = parts[0].trim();
+            const duration = parts[1] ? parts[1].trim() : '1 hr';
+            subjects.push({ name, duration, progress: 0 });
+            input.value = "";
+            renderSubjects();
+            persist();
+            updateGeminiInsight();
+        }
+
+        function renderSubjects() {
+            const container = document.getElementById('subject-container');
+            container.innerHTML = subjects.map((s, i) => `
+                <div class="flex justify-between items-center text-xs p-3 border rounded-lg bg-gray-50/50 hover:bg-white transition group">
+                    <div class="flex-1">
+                        <div class="font-bold text-gray-700">${s.name}</div>
+                        <input type="text" value="${s.duration}" onchange="updateDuration(${i}, this.value)" 
+                               class="text-[10px] text-gray-400 bg-transparent border-none p-0 outline-none focus:text-blue-600 focus:font-bold w-20" />
+                    </div>
+                    <div class="flex flex-col items-end gap-2">
+                        <input type="range" value="${s.progress}" onchange="updateProgress(${i}, this.value)" class="w-16 h-1" />
+                        <button onclick="removeSubject(${i})" class="text-red-400 opacity-0 group-hover:opacity-100 transition text-[9px] font-bold uppercase">Remove</button>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('chat-sub-count').textContent = subjects.length;
+        }
+
+        function updateProgress(i, val) { subjects[i].progress = Number(val); persist(); }
+        function updateDuration(i, val) { subjects[i].duration = val; persist(); }
+        function removeSubject(i) { subjects.splice(i, 1); renderSubjects(); persist(); updateGeminiInsight(); }
+        function onStartTimeChange(v) { scheduleStartTime = v; persist(); }
+        function onIntensityChange(v) {
+            const labels = ["Low", "Medium", "High"];
+            const idx = v < 33 ? 0 : v < 66 ? 1 : 2;
+            document.getElementById('intensity-val').textContent = labels[idx];
+        }
+
+        // AI Logic & "Gemini Working"
+        function updateGeminiInsight() {
+            const box = document.getElementById('gemini-insight-box');
+            if (subjects.length === 0) {
+                box.innerHTML = '"Add subjects to let Gemini analyze your study load."';
+                return;
+            }
+            const lowProg = subjects.filter(s => s.progress < 20);
+            if (lowProg.length > 0) {
+                box.innerHTML = `✨ **Gemini Tip:** Focus on **${lowProg[0].name}** today. Your progress is low (0%), and starting early improves retention.`;
+            } else {
+                box.innerHTML = `✨ **Gemini Tip:** Your distribution looks balanced. Increasing intensity will help you finish **${subjects[0].name}** faster.`;
+            }
+        }
+
+        function geminiGenerate(e) {
+            const btn = document.getElementById('gemini-opt-btn');
+            const text = document.getElementById('opt-text');
+            text.textContent = "✨ Gemini is thinking...";
+            btn.classList.add('shimmer');
+            
+            setTimeout(() => {
+                // Simulated AI Sorting: Sort by lowest progress first
+                subjects.sort((a, b) => a.progress - b.progress);
+                renderSubjects();
+                persist();
+                btn.classList.remove('shimmer');
+                text.textContent = "✨ Optimized Successfully!";
+                setTimeout(() => {
+                    text.textContent = "✨ Optimize with Gemini AI";
+                    showSection('timetable');
+                }, 1000);
+            }, 1500);
+        }
+
+        // Progress & Reporting
+        function initCharts() {
+            const avg = subjects.length ? Math.round(subjects.reduce((a,b) => a + (b.progress||0), 0) / subjects.length) : 0;
+            document.getElementById('chart-percent').textContent = avg + '%';
+            document.getElementById('ai-overview-text').textContent = avg > 50 ? "Excellent pace! You are ahead of schedule." : "Steady progress. Gemini suggests increasing intensity for core modules.";
+
+            const ctx1 = document.getElementById('progressChart').getContext('2d');
+            if (progressChartInstance) progressChartInstance.destroy();
+            progressChartInstance = new Chart(ctx1, {
+                type: 'doughnut',
+                data: { datasets: [{ data: [avg, 100 - avg], backgroundColor: ['#3b5998', '#f3f4f6'], borderWidth: 0 }] },
+                options: { cutout: '85%', plugins: { legend: { display: false } }, animation: { duration: 1500 } }
+            });
+
+            const ctx2 = document.getElementById('perfChart').getContext('2d');
+            if (perfChartInstance) perfChartInstance.destroy();
+            perfChartInstance = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: subjects.map(s => s.name),
+                    datasets: [{ label: 'Mastery %', data: subjects.map(s => s.progress), backgroundColor: '#60a5fa', borderRadius: 4 }]
+                },
+                options: { 
+                    scales: { y: { beginAtZero: true, max: 100, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } }, 
+                    plugins: { legend: { display: false } } 
+                }
+            });
+        }
+
+        function downloadReport() {
+            const user = getCurrentUser();
+            let content = `SMARTSTUDY PROGRESS REPORT\n`;
+            content += `Generated for: ${user ? user.name : 'Guest'}\n`;
+            content += `Date: ${new Date().toLocaleDateString()}\n`;
+            content += `-------------------------------------------\n\n`;
+            subjects.forEach(s => {
+                content += `Subject: ${s.name}\n`;
+                content += `Duration: ${s.duration}\n`;
+                content += `Mastery: ${s.progress}%\n`;
+                content += `Status: ${s.progress === 100 ? 'Completed' : 'In Progress'}\n\n`;
+            });
+            content += `-------------------------------------------\n`;
+            content += `AI INSIGHT: Based on your current pace, you will finish all modules in approximately 4 days.\n`;
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SmartStudy_Report_${Date.now()}.txt`;
+            a.click();
+        }
+
+        // Timetable Logic
+        function formatTime(m) {
+            const h = Math.floor(m / 60) % 24;
+            const mins = m % 60;
+            const suffix = h >= 12 ? 'PM' : 'AM';
+            const displayH = h % 12 || 12;
+            return `${displayH}:${mins.toString().padStart(2, '0')} ${suffix}`;
+        }
+
+        function renderTimetable() {
+            const tbody = document.getElementById('timetable-body');
+            if (subjects.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-10 text-center text-gray-400 italic">No modules added yet. Go to Planner to start.</td></tr>`;
+                return;
+            }
+            let current = parseInt(scheduleStartTime.split(':')[0]) * 60 + parseInt(scheduleStartTime.split(':')[1]);
+            tbody.innerHTML = subjects.map(s => {
+                const start = formatTime(current);
+                const durMatch = s.duration.match(/([\d.]+)/);
+                const hrs = durMatch ? parseFloat(durMatch[1]) : 1;
+                current += hrs * 60;
+                const end = formatTime(current);
+                const tip = s.progress < 30 ? "Priority: Active Recall" : "Priority: Summarization";
+                return `
+                    <tr class="border-b hover:bg-blue-50/20 transition">
+                        <td class="p-4 border-r bg-gray-50/30 font-medium text-gray-500">${start} - ${end}</td>
+                        <td class="p-4 border-r font-bold text-smart">${s.name}<br><span class="text-[10px] font-normal text-gray-400">Duration: ${s.duration}</span></td>
+                        <td class="p-4 text-xs"><span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full mr-2 font-bold uppercase">AI Tip</span> ${tip}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Auth Flow
+        function openLoginModal() { document.getElementById('login-modal').classList.remove('hidden'); document.getElementById('register-modal').classList.add('hidden'); }
+        function openRegisterModal() { document.getElementById('register-modal').classList.remove('hidden'); document.getElementById('login-modal').classList.add('hidden'); }
+        function closeModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden')); }
+
+        async function performRegister() {
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value.toLowerCase();
+            const password = document.getElementById('reg-password').value;
+            const hash = await hashPassword(password);
+            users.push({ name, email, passwordHash: hash, subjects: [], startTime: "08:00" });
+            saveUsers();
+            currentUserEmail = email;
+            loginSuccess();
+        }
+
+        async function performLogin() {
+            const email = document.getElementById('login-email').value.toLowerCase();
+            const password = document.getElementById('login-password').value;
+            const hash = await hashPassword(password);
+            const user = users.find(u => u.email === email && u.passwordHash === hash);
+            if (user) {
+                currentUserEmail = email;
+                loginSuccess();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+                document.getElementById('login-error').textContent = "Invalid credentials";
+            }
+        }
+
+        function loginSuccess() {
+            const user = getCurrentUser();
+            subjects = user.subjects || [];
+            scheduleStartTime = user.startTime || "08:00";
+            document.getElementById('start-time-input').value = scheduleStartTime;
+            updateAuthUI();
+            closeModals();
+            renderSubjects();
+            showSection('home');
+        }
+
+        function updateAuthUI() {
+            const area = document.getElementById('auth-area');
+            const user = getCurrentUser();
+            if (user) {
+                area.innerHTML = `<span class="text-xs">Hi, <b>${user.name.split(' ')[0]}</b></span>
+                                  <button onclick="logout()" class="bg-white/20 px-2 py-1 rounded text-xs">Logout</button>`;
+            } else {
+                area.innerHTML = `<button onclick="openLoginModal()" class="bg-white text-blue-600 px-3 py-1 rounded text-xs font-bold">Login</button>`;
+            }
+        }
+
+        function logout() { currentUserEmail = null; updateAuthUI(); showSection('home'); }
+        function toggleChat() { document.getElementById('gemini-chat').classList.toggle('active'); }
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const box = document.getElementById('chat-messages');
+            if (!input.value) return;
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message-user p-3';
+            userMsg.textContent = input.value;
+            box.appendChild(userMsg);
+            input.value = "";
+            box.scrollTop = box.scrollHeight;
+        }
+
+        window.onload = () => {
+            loadUsers();
+            const last = localStorage.getItem('ss_lastUser');
+            if (last) { currentUserEmail = last; loginSuccess(); }
+            updateAuthUI();
+            document.getElementById('start-time-input').value = "08:00";
+        };
+    </script>
+</body>
+</html>
